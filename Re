@@ -1,0 +1,59 @@
+-- Configuration
+local ESP_COLOR = Color3.fromRGB(0, 255, 255) -- Cyan color
+local OUTLINE_TRANSPARENCY = 0
+local FILL_TRANSPARENCY = 0.5
+local ITEM_NAMES_TO_TRACK = {"cheeseGiver", "Item", "RootPart"} -- Add item names here
+
+-- Services
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+
+-- Function to create an ESP highlight on an object
+local function applyHighlight(item)
+	-- Prevent applying multiple highlights to the same item
+	if item:FindFirstChild("ItemESPHighlight") then return end
+
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "ItemESPHighlight"
+	highlight.Parent = item
+	highlight.Adornee = item
+	highlight.FillColor = ESP_COLOR
+	highlight.OutlineColor = ESP_COLOR
+	highlight.FillTransparency = FILL_TRANSPARENCY
+	highlight.OutlineTransparency = OUTLINE_TRANSPARENCY
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+end
+
+-- Function to scan and apply ESP
+local function scanItems()
+	for _, child in pairs(Workspace:GetDescendants()) do
+		if child:IsA("BasePart") or child:IsA("Model") then
+			-- Check if the item matches any of our tracked names
+			for _, name in pairs(ITEM_NAMES_TO_TRACK) do
+				if child.Name == name then
+					applyHighlight(child)
+				end
+			end
+		end
+	end
+end
+
+-- Run once on start
+scanItems()
+
+-- Continuously listen for newly spawned items in the game
+Workspace.DescendantAdded:Connect(function(descendant)
+	if descendant:IsA("BasePart") or descendant:IsA("Model") then
+		for _, name in pairs(ITEM_NAMES_TO_TRACK) do
+			if descendant.Name == name then
+				applyHighlight(descendant)
+			end
+		end
+	end
+end)
+
+-- Periodically rescan the workspace to catch any missed items
+while true do
+	task.wait(5)
+	scanItems()
+end
